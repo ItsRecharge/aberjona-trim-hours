@@ -13,11 +13,11 @@ import { sendMailBatch } from "@/lib/email/mailer";
 
 vi.mock("@/lib/email/mailer", () => ({ sendMailBatch: vi.fn() }));
 
-// 2027-03-10 is EST (UTC-5): 21:30Z = 4:30 PM ET, 22:30Z = 5:30 PM ET.
-const BEFORE_5PM = new Date("2027-03-10T21:30:00Z");
-const AFTER_5PM = new Date("2027-03-10T22:30:00Z");
+// 2027-03-10 is EST (UTC-5): 19:30Z = 2:30 PM ET, 20:30Z = 3:30 PM ET.
+const BEFORE_3PM = new Date("2027-03-10T19:30:00Z");
+const AFTER_3PM = new Date("2027-03-10T20:30:00Z");
 const LATER_SAME_DAY = new Date("2027-03-11T02:00:00Z"); // 9 PM ET, Mar 10
-const NEXT_DAY = new Date("2027-03-11T22:30:00Z");
+const NEXT_DAY = new Date("2027-03-11T20:30:00Z");
 
 async function makeUser(email: string, role: "member" | "officer") {
   return db.user.create({
@@ -57,19 +57,19 @@ describe("daily new-event digest", () => {
     await makeUser("m2@test.local", "member");
   });
 
-  it("does nothing before 5 PM Eastern", async () => {
+  it("does nothing before 3 PM Eastern", async () => {
     await createEvent({ title: "Concert", slots: [slot()] }, officerId);
-    await runEventDigestIfDue(BEFORE_5PM);
+    await runEventDigestIfDue(BEFORE_3PM);
     expect(sendMock).not.toHaveBeenCalled();
     const s = await db.chapterSettings.findUnique({ where: { id: 1 } });
     expect(s?.eventDigestSentOn ?? null).toBeNull();
   });
 
-  it("sends one email with every new event after 5 PM, then marks them announced", async () => {
+  it("sends one email with every new event after 3 PM, then marks them announced", async () => {
     const a = await createEvent({ title: "Concert", slots: [slot("Setup"), slot("Ushering")] }, officerId);
     const b = await createEvent({ title: "Car Wash", slots: [slot()] }, officerId);
 
-    await runEventDigestIfDue(AFTER_5PM);
+    await runEventDigestIfDue(AFTER_3PM);
 
     expect(sendMock).toHaveBeenCalledTimes(1);
     const [recipients, content] = sendMock.mock.calls[0];
@@ -88,7 +88,7 @@ describe("daily new-event digest", () => {
 
   it("runs at most once per Eastern day, and later events wait for the next day", async () => {
     await createEvent({ title: "First", slots: [slot()] }, officerId);
-    await runEventDigestIfDue(AFTER_5PM);
+    await runEventDigestIfDue(AFTER_3PM);
     await createEvent({ title: "Second", slots: [slot()] }, officerId);
     await runEventDigestIfDue(LATER_SAME_DAY);
     expect(sendMock).toHaveBeenCalledTimes(1);
@@ -100,7 +100,7 @@ describe("daily new-event digest", () => {
 
   it("concurrent runs send only once", async () => {
     await createEvent({ title: "Concert", slots: [slot()] }, officerId);
-    await Promise.all([runEventDigestIfDue(AFTER_5PM), runEventDigestIfDue(AFTER_5PM)]);
+    await Promise.all([runEventDigestIfDue(AFTER_3PM), runEventDigestIfDue(AFTER_3PM)]);
     expect(sendMock).toHaveBeenCalledTimes(1);
   });
 
@@ -112,7 +112,7 @@ describe("daily new-event digest", () => {
     const approved = await requestEvent({ title: "Approved", slots: [slot()] }, member.id);
     await approveRequest(approved.id, officerId);
 
-    await runEventDigestIfDue(AFTER_5PM);
+    await runEventDigestIfDue(AFTER_3PM);
 
     expect(sendMock).toHaveBeenCalledTimes(1);
     const text = sendMock.mock.calls[0][1].text;
@@ -122,7 +122,7 @@ describe("daily new-event digest", () => {
   });
 
   it("sends nothing on a day with no new events", async () => {
-    await runEventDigestIfDue(AFTER_5PM);
+    await runEventDigestIfDue(AFTER_3PM);
     expect(sendMock).not.toHaveBeenCalled();
   });
 });

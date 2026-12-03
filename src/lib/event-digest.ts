@@ -3,7 +3,7 @@ import { notifyEventDigest } from "@/lib/email/notify";
 import { easternDateKey, easternDateParts } from "@/lib/eastern-time";
 
 /** Eastern hour (24h) at which the daily new-event digest goes out. */
-export const DIGEST_HOUR = 17;
+export const DIGEST_HOUR = 15;
 
 /**
  * Sends today's new-event digest if it is past DIGEST_HOUR (Eastern) and it

@@ -77,7 +77,7 @@ export async function createEventAction(formData: FormData): Promise<void> {
     targetId: event.id,
   });
 
-  await setFlash("success", `Event "${event.title}" created. Members will get it in the daily event email at 5 PM.`);
+  await setFlash("success", `Event "${event.title}" created. Members will get it in the daily event email at 3 PM.`);
   revalidatePath("/officer/events");
   redirect("/officer/events");
 }
@@ -113,7 +113,7 @@ export async function approveRequestAction(formData: FormData): Promise<void> {
       targetType: "event",
       targetId: event.id,
     });
-    await setFlash("success", `Approved "${event.title}". Members will get it in the daily event email at 5 PM.`);
+    await setFlash("success", `Approved "${event.title}". Members will get it in the daily event email at 3 PM.`);
   } else {
     await setFlash("warning", "That request could not be approved.");
   }
