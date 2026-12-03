@@ -11,7 +11,7 @@ interface Row {
 }
 
 /**
- * Dynamic timeslot rows. Each row submits parallel arrays (slotDate[],
+ * Dynamic timeslot rows. Each row submits parallel arrays (slotLabel[], slotDate[],
  * slotStart[], slotEnd[], slotHours[], slotQuota[]) that the server action zips
  * back into slot objects. `allowMultiple` is false for member requests.
  */
@@ -56,6 +56,16 @@ export function SlotRows({
                 </button>
               )}
             </div>
+            <label className="mb-2 block text-xs text-gray-600">
+              Job name (optional)
+              <input
+                type="text"
+                name="slotLabel"
+                maxLength={60}
+                placeholder="e.g. Setup, Ushering, Teardown"
+                className={field}
+              />
+            </label>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               <label className="col-span-2 sm:col-span-2 text-xs text-gray-600">
                 Date

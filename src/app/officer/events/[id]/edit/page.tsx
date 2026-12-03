@@ -86,6 +86,17 @@ export default async function EditEventPage({
             {event.timeslots.map((slot) => (
               <div key={slot.id} className="rounded-lg border border-gray-200 bg-gray-50 p-3">
                 <input type="hidden" name="existingSlotId" value={slot.id} />
+                <label className="mb-2 block text-xs text-gray-600">
+                  Job name (optional)
+                  <input
+                    type="text"
+                    name="existLabel"
+                    maxLength={60}
+                    defaultValue={slot.label ?? ""}
+                    placeholder="e.g. Setup, Ushering, Teardown"
+                    className={field}
+                  />
+                </label>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                   <label className="col-span-2 text-xs text-gray-600">
                     Date

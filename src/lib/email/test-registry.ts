@@ -71,12 +71,22 @@ export const TEST_TEMPLATES: Record<string, TemplateEntry> = {
       ),
   },
   event_posted: {
-    label: "New event posted",
+    label: "Daily new-event digest",
     fields: [
-      { name: "title", label: "Event title", default: "Spring Concert Setup" },
-      { name: "when", label: "When", default: "Sat, May 3 · 9:00 AM" },
+      { name: "title", label: "Event title", default: "Spring Concert" },
+      { name: "location", label: "Location", default: "WHS Auditorium" },
     ],
-    build: (v) => t.eventPostedEmail(v.title, v.when),
+    build: (v) =>
+      t.eventDigestEmail([
+        {
+          title: v.title,
+          location: v.location || null,
+          slots: [
+            { label: "Setup", date: new Date("2027-05-01T00:00:00Z"), startTime: "15:00", endTime: "17:00" },
+            { label: "Ushering", date: new Date("2027-05-01T00:00:00Z"), startTime: "18:30", endTime: "20:30" },
+          ],
+        },
+      ]),
   },
   request_decision: {
     label: "Event request decision",

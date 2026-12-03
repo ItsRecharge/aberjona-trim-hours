@@ -21,7 +21,6 @@ import {
 } from "@/lib/services/event-service";
 import {
   notifyEventCancelled,
-  notifyEventPosted,
   notifyNewRequest,
   notifyRequestDecision,
   notifyWaitlistPromoted,
@@ -38,7 +37,9 @@ function collectSlots(formData: FormData) {
   const ends = formData.getAll("slotEnd");
   const hours = formData.getAll("slotHours");
   const quotas = formData.getAll("slotQuota");
+  const labels = formData.getAll("slotLabel");
   return dates.map((date, i) => ({
+    label: String(labels[i] ?? ""),
     date: String(date),
     startTime: String(starts[i] ?? ""),
     endTime: String(ends[i] ?? ""),
@@ -59,14 +60,6 @@ function parseEvent<S extends typeof eventSchema | typeof eventRequestSchema>(
   }) as z.SafeParseReturnType<unknown, z.infer<S>>;
 }
 
-async function eventSlots(eventId: number) {
-  return db.timeslot.findMany({
-    where: { eventId },
-    orderBy: [{ date: "asc" }, { startTime: "asc" }],
-    select: { date: true, startTime: true, endTime: true },
-  });
-}
-
 export async function createEventAction(formData: FormData): Promise<void> {
   const officer = await requireUser("officer");
   const parsed = parseEvent(formData, eventSchema);
@@ -76,8 +69,6 @@ export async function createEventAction(formData: FormData): Promise<void> {
   }
 
   const event = await createEvent(parsed.data, officer.id);
-  const slots = await eventSlots(event.id);
-  after(() => notifyEventPosted({ title: event.title, slots }));
   await recordAudit({
     actor: officer,
     action: "event.create",
@@ -86,7 +77,7 @@ export async function createEventAction(formData: FormData): Promise<void> {
     targetId: event.id,
   });
 
-  await setFlash("success", `Event "${event.title}" created and members notified.`);
+  await setFlash("success", `Event "${event.title}" created. Members will get it in the daily event email at 5 PM.`);
   revalidatePath("/officer/events");
   redirect("/officer/events");
 }
@@ -114,11 +105,7 @@ export async function approveRequestAction(formData: FormData): Promise<void> {
   const event = await approveRequest(eventId, officer.id);
   if (event) {
     const requesterId = event.createdById;
-    const slots = await eventSlots(event.id);
-    after(async () => {
-      await notifyRequestDecision(requesterId, event.title, true);
-      await notifyEventPosted({ title: event.title, slots });
-    });
+    after(() => notifyRequestDecision(requesterId, event.title, true));
     await recordAudit({
       actor: officer,
       action: "event.approve",
@@ -126,7 +113,7 @@ export async function approveRequestAction(formData: FormData): Promise<void> {
       targetType: "event",
       targetId: event.id,
     });
-    await setFlash("success", `Approved "${event.title}". Members have been notified.`);
+    await setFlash("success", `Approved "${event.title}". Members will get it in the daily event email at 5 PM.`);
   } else {
     await setFlash("warning", "That request could not be approved.");
   }
@@ -161,6 +148,7 @@ export async function denyRequestAction(formData: FormData): Promise<void> {
 
 /** Validates a single raw slot row; returns parsed data or an error message. */
 function parseSlot(raw: {
+  label: unknown;
   date: unknown;
   startTime: unknown;
   endTime: unknown;
@@ -168,6 +156,7 @@ function parseSlot(raw: {
   quota: unknown;
 }) {
   return timeslotSchema.safeParse({
+    label: String(raw.label ?? ""),
     date: String(raw.date ?? ""),
     startTime: String(raw.startTime ?? ""),
     endTime: String(raw.endTime ?? ""),
@@ -189,6 +178,7 @@ export async function editEventAction(formData: FormData): Promise<void> {
 
   // Existing slots (parallel arrays), with a remove-checkbox set.
   const ids = formData.getAll("existingSlotId");
+  const eLabel = formData.getAll("existLabel");
   const eDate = formData.getAll("existDate");
   const eStart = formData.getAll("existStart");
   const eEnd = formData.getAll("existEnd");
@@ -201,6 +191,7 @@ export async function editEventAction(formData: FormData): Promise<void> {
   // New slots from the SlotRows component.
   const newDates = formData.getAll("slotDate");
   const newSlots = newDates.map((d, i) => ({
+    label: formData.getAll("slotLabel")[i],
     date: d,
     startTime: formData.getAll("slotStart")[i],
     endTime: formData.getAll("slotEnd")[i],
@@ -219,6 +210,7 @@ export async function editEventAction(formData: FormData): Promise<void> {
     const id = Number(ids[i]);
     if (removeIds.has(id)) continue;
     const parsed = parseSlot({
+      label: eLabel[i],
       date: eDate[i],
       startTime: eStart[i],
       endTime: eEnd[i],

@@ -1,4 +1,5 @@
 import { getEnv } from "@/lib/env";
+import { formatSlot } from "@/lib/format";
 
 export interface EmailContent {
   subject: string;
@@ -136,20 +137,42 @@ export function strikeIssuedEmail(
       };
 }
 
-export function eventPostedEmail(
-  eventTitle: string,
-  whenLabel: string,
+export interface DigestEvent {
+  title: string;
+  location: string | null;
+  slots: { label?: string | null; date: Date; startTime: string; endTime: string }[];
+}
+
+/** One daily email listing every event posted since the last digest. */
+export function eventDigestEmail(
+  events: DigestEvent[],
   baseUrl: string = appUrl(),
 ): EmailContent {
   const url = `${baseUrl}/member/events`;
+  const subj =
+    events.length === 1
+      ? `New event: ${events[0].title}`
+      : `${events.length} new events posted today`;
+  const blocks = events.map((e) => {
+    const where = e.location
+      ? `<div style="color:#6b7280;">${escapeHtml(e.location)}</div>`
+      : "";
+    const slots = e.slots.map((s) => `<li>${escapeHtml(formatSlot(s))}</li>`).join("");
+    return `<div style="margin:0 0 16px;"><strong>${escapeHtml(e.title)}</strong>${where}<ul style="margin:6px 0 0;padding-left:18px;">${slots}</ul></div>`;
+  });
+  const textBlocks = events.map((e) =>
+    [e.title, e.location ?? "", ...e.slots.map((s) => `  - ${formatSlot(s)}`)]
+      .filter(Boolean)
+      .join("\n"),
+  );
   return {
-    subject: subject(`New event: ${eventTitle}`),
+    subject: subject(subj),
     html: layout(
-      `New event posted`,
-      `<p><strong>${eventTitle}</strong> is now open for sign-ups.</p><p>When: ${whenLabel}</p>`,
+      events.length === 1 ? "New event posted" : "New events posted",
+      `<p>These events are now open for sign-ups:</p>${blocks.join("")}`,
       { label: "View &amp; Sign Up", url },
     ),
-    text: `New event posted: ${eventTitle}\nWhen: ${whenLabel}\n\nSign up: ${url}`,
+    text: `New events open for sign-ups:\n\n${textBlocks.join("\n\n")}\n\nSign up: ${url}`,
   };
 }
 

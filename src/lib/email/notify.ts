@@ -7,7 +7,8 @@ import { sendMail, sendMailBatch, sendMailEach, type BatchResult } from "./maile
 import {
   domainRenewalEmail,
   eventCancelledEmail,
-  eventPostedEmail,
+  eventDigestEmail,
+  type DigestEvent,
   eventSignupEmail,
   hourReportDecisionEmail,
   hoursCreditedEmail,
@@ -36,29 +37,13 @@ async function verifiedEmailsByRole(role: string): Promise<string[]> {
   return users.map((u) => u.email);
 }
 
-function dateLabel(date: Date): string {
-  return date.toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-export async function notifyEventPosted(event: {
-  title: string;
-  slots: { date: Date; startTime: string; endTime: string }[];
-}): Promise<void> {
+/** Emails all verified members one digest of newly posted events. */
+export async function notifyEventDigest(events: DigestEvent[]): Promise<void> {
+  if (events.length === 0) return;
   await safeSend(async () => {
     const recipients = await verifiedEmailsByRole("member");
     if (recipients.length === 0) return;
-    const whenLabel =
-      event.slots.length === 1
-        ? `${dateLabel(event.slots[0].date)}, ${event.slots[0].startTime}–${event.slots[0].endTime}`
-        : `${event.slots.length} timeslots starting ${dateLabel(event.slots[0].date)}`;
-    const content = eventPostedEmail(event.title, whenLabel, await getPublicBaseUrl());
-    await sendMailBatch(recipients, content);
+    await sendMailBatch(recipients, eventDigestEmail(events, await getPublicBaseUrl()));
   });
 }
 

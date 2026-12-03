@@ -17,6 +17,7 @@ function eventData(input: CreateEventInput) {
     location: input.location ?? null,
     timeslots: {
       create: input.slots.map((s) => ({
+        label: s.label ?? null,
         date: s.date,
         startTime: s.startTime,
         endTime: s.endTime,
@@ -154,6 +155,7 @@ export async function updateTimeslot(
   await db.timeslot.update({
     where: { id: timeslotId },
     data: {
+      label: data.label ?? null,
       date: data.date,
       startTime: data.startTime,
       endTime: data.endTime,
@@ -172,6 +174,7 @@ export async function addTimeslots(
   await db.timeslot.createMany({
     data: slots.map((s) => ({
       eventId,
+      label: s.label ?? null,
       date: s.date,
       startTime: s.startTime,
       endTime: s.endTime,

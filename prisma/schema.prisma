@@ -47,6 +47,7 @@ model Event {
   createdById  Int
   approvedById Int?
   createdAt    DateTime @default(now())
+  announcedAt  DateTime? // set when included in the daily new-event digest email
 
   createdBy  User       @relation("CreatedBy", fields: [createdById], references: [id])
   approvedBy User?      @relation("ApprovedBy", fields: [approvedById], references: [id])
@@ -58,6 +59,7 @@ model Event {
 model Timeslot {
   id          Int       @id @default(autoincrement())
   eventId     Int
+  label       String? // optional job name, e.g. "Setup" or "Ushering"
   date        DateTime // UTC midnight; date-only semantics
   startTime   String // "HH:MM" 24h, display only
   endTime     String // "HH:MM" 24h, display only
@@ -156,6 +158,7 @@ model ChapterSettings {
   yearlyHoursGoal Float    @default(10.0)
   publicUrl       String? // public base URL used in email links; falls back to APP_URL
   domainReminderSentYear Int? // last Sept-15 cycle year the domain-renewal email was sent
+  eventDigestSentOn String? // Eastern date "YYYY-MM-DD" of the last daily new-event digest run
   updatedAt       DateTime @updatedAt
 }
 

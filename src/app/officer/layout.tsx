@@ -1,3 +1,4 @@
+import { runEventDigestIfDue } from "@/lib/event-digest";
 import Link from "next/link";
 import { Wrench } from "lucide-react";
 import { requireUser, fullName } from "@/lib/current-user";
@@ -29,6 +30,8 @@ export default async function OfficerLayout({
   // Annual domain-renewal reminder: send this year's email if due, then decide
   // whether to show this officer the renewal popup.
   await runDomainReminderCheck();
+  // Backup trigger for the daily new-event digest (no-op unless due).
+  await runEventDigestIfDue();
   const showDomainPopup = await shouldShowDomainPopupFor(user.id);
 
   return (

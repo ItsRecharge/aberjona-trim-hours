@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { notifyDomainRenewal } from "@/lib/email/notify";
+import { easternDateParts } from "@/lib/eastern-time";
 
 // Re-exported for the officer layout / popup. Defined in templates.ts (a leaf
 // module) to avoid a circular import: domain-reminder → notify → templates.
@@ -10,18 +11,6 @@ const REMINDER_DAY = 15;
 const WINDOW_DAYS = 46; // popup/email active Sept 15 → ~Oct 31
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Calendar date (in America/New_York) so the Sept-15 boundary is correct locally. */
-function easternDateParts(now: Date): { year: number; month: number; day: number } {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(now);
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  return { year: get("year"), month: get("month"), day: get("day") };
-}
 
 /**
  * The year `Y` of the active reminder cycle if `now` falls within

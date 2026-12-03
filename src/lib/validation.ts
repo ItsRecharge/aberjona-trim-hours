@@ -61,6 +61,12 @@ const timeOfDay = z
 
 export const timeslotSchema = z
   .object({
+    label: z
+      .string()
+      .trim()
+      .max(60, "Job name can be at most 60 characters")
+      .optional()
+      .transform((v) => v || undefined),
     date: dateOnly,
     startTime: timeOfDay,
     endTime: timeOfDay,
